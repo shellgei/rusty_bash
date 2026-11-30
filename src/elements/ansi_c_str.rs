@@ -60,6 +60,10 @@ impl AnsiCToken {
             }
             AnsiCToken::Unicode4(s) => {
                 let num = u32::from_str_radix(s, 16).unwrap();
+                if num == 0 {
+                    return String::new();
+                }
+
                 match char::from_u32(num) {
                     Some(c) => c.to_string(),
                     _ => "U+".to_owned() + s,
@@ -67,6 +71,10 @@ impl AnsiCToken {
             }
             AnsiCToken::Unicode8(s) => {
                 let num = u64::from_str_radix(s, 16).unwrap();
+                if num == 0 {
+                    return String::new();
+                }
+
                 let mut ans = String::new();
                 for i in (0..4).rev() {
                     let n = (((num >> (i * 8)) & 0xFF) + 0xE000 + ((i + 1) << 8)) as u32;
