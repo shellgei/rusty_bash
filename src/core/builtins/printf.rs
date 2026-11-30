@@ -349,7 +349,12 @@ fn parse(pattern: &str) -> Vec<PrintfToken> {
         if len > 0 {
             remaining.remove(0);
             let ch = remaining.remove(0);
-            ans.push(PrintfToken::EscapedChar(ch));
+            if ch != '%' {
+                ans.push(PrintfToken::EscapedChar(ch));
+            }else{ // % cannot be escaped
+                ans.push(PrintfToken::Normal("\\".to_string()));
+                remaining.insert(0, '%');
+            }
             continue;
         }
 
