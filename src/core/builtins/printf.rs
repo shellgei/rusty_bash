@@ -326,9 +326,9 @@ fn scanner_escaped_hex(remaining: &str) -> usize {
             (1, 'x') => {}
             (1, _) => break,
             (_, c) => {
-                if !('0'..'9').contains(&c) 
-                && !('a'..'f').contains(&c) 
-                && !('A'..'F').contains(&c) {
+                if ! c.is_ascii_digit()
+                && !('a'..'g').contains(&c) 
+                && !('A'..'G').contains(&c) {
                     break;
                 }
             }
@@ -355,9 +355,9 @@ fn scanner_escaped_unicode(remaining: &str) -> usize {
             (1, 'U') => {}
             (1, _) => break,
             (_, c) => {
-                if !('0'..'9').contains(&c) 
-                && !('a'..'f').contains(&c) 
-                && !('A'..'F').contains(&c) {
+                if ! c.is_ascii_digit()
+                && !('a'..'g').contains(&c) 
+                && !('A'..'G').contains(&c) {
                     break;
                 }
             }
