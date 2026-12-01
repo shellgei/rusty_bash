@@ -22,7 +22,19 @@ impl Subword for AnsiCQuoted {
     }
 
     fn make_unquoted_string(&mut self) -> Option<String> {
-        Some(self.make_glob_string())
+        if self.in_heredoc {
+            return Some(self.text.clone());
+        }
+
+        let mut ans = String::new();
+        for t in &mut self.tokens {
+            if let AnsiCToken::EmptyHex = t {
+                break;
+            }
+            ans += &t.render();
+        }
+
+        Some(ans)
     }
 
     fn make_glob_string(&mut self) -> String {
@@ -35,7 +47,11 @@ impl Subword for AnsiCQuoted {
             if let AnsiCToken::EmptyHex = t {
                 break;
             }
-            ans += &t.render();
+            let mut st = t.render();
+            if st == "*" || st == "?" {
+                st.insert(0, '\\');
+            }
+            ans += &st;
         }
 
         ans
