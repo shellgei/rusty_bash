@@ -97,7 +97,7 @@ impl PrintfToken {
         }
     }
 
-    fn render_value(&mut self, args: &mut Vec<String>) -> Result<String, ExecError> {
+    fn render_value(&mut self, args: &mut Vec<String>, is_utf: bool) -> Result<String, ExecError> {
         match self {
             Self::DI(fmt) => {
                 let mut a = pop(args);
@@ -196,7 +196,7 @@ impl PrintfToken {
             }
             Self::EscapedOctet(s) => esc_to_octet(s),
             Self::EscapedHex(s) => esc_to_hex(s),
-            Self::EscapedUnicode(s) => esc_to_unicode(s),
+            Self::EscapedUnicode(s) => esc_to_unicode(s, is_utf),
             Self::EscapedChar(c) => Ok(esc_to_str(*c)),
             Self::Normal(s) => Ok(s.clone()),
         }
@@ -255,8 +255,13 @@ fn esc_to_hex(s: &str) -> Result<String, ExecError> {
     Ok(ans)
 }
 
-fn esc_to_unicode(s: &str) -> Result<String, ExecError> {
+fn esc_to_unicode(s: &str, is_utf: bool) -> Result<String, ExecError> {
     let num = u32::from_str_radix(s, 16).unwrap();
+
+    if !is_utf && num < 256 {
+        return esc_to_hex(s);
+    }
+
     match char::from_u32(num) {
         Some(c) => Ok(c.to_string()),
         None => Err(ExecError::Other("Invalid unicode number".to_string())),
@@ -503,7 +508,7 @@ fn parse(pattern: &str) -> Vec<PrintfToken> {
     ans
 }
 
-fn format(pattern: &str, args: &mut Vec<String>) -> Result<String, ExecError> {
+fn format(pattern: &str, args: &mut Vec<String>, is_utf: bool) -> Result<String, ExecError> {
     let mut ans = String::new();
 
     let mut tokens = parse(pattern);
@@ -513,12 +518,12 @@ fn format(pattern: &str, args: &mut Vec<String>) -> Result<String, ExecError> {
         if tok.continue_() {
             fin = false;
         }
-        ans += &tok.render_value(args)?;
+        ans += &tok.render_value(args, is_utf)?;
     }
 
     if !args.is_empty()
         && !fin
-        && let Ok(s) = format(pattern, args)
+        && let Ok(s) = format(pattern, args, is_utf)
     {
         ans += &s;
     }
@@ -543,12 +548,35 @@ fn arg_check(core: &mut ShellCore, args: &[String]) -> i32 {
     0
 }
 
+fn utf_or_not(core: &mut ShellCore) -> bool {
+    if let Ok(lang) = core.db.get_param("LC_ALL") {
+        if lang != "" {
+            return !lang.contains("ISO");
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LC_CTYPE") {
+        if lang != "" {
+            return !lang.contains("ISO");
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LANG") {
+        if lang != "" {
+            return !lang.contains("ISO");
+        }
+    }
+
+    true
+}
+
 fn printf_v(core: &mut ShellCore, args: &mut Vec<String>) -> i32 {
     if args[3] == "--" {
         args.remove(3);
     }
 
-    let s = match format(&args[3], &mut args[4..].to_vec()) {
+
+    let s = match format(&args[3], &mut args[4..].to_vec(), utf_or_not(core)) {
         Ok(ans) => ans,
         Err(e) => {
             let msg = String::from(&e);
@@ -587,7 +615,7 @@ pub fn printf(core: &mut ShellCore, args: &[String]) -> i32 {
         return printf_v(core, &mut args);
     }
 
-    let s = match format(&args[1], &mut args[2..].to_vec()) {
+    let s = match format(&args[1], &mut args[2..].to_vec(), utf_or_not(core)) {
         Ok(ans) => ans,
         Err(e) => {
             let msg = format!("printf: {e:?}");
