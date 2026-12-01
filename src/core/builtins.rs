@@ -35,6 +35,7 @@ use crate::error::parse::ParseError;
 use crate::{Feeder, Script, ShellCore, exit};
 use std::io::Write;
 use std::process::Command;
+use crate::utils::string_binary;
 
 pub fn error_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> i32 {
     let shellname = core.db.get_param("0").unwrap();
@@ -267,7 +268,17 @@ pub fn test(core: &mut ShellCore, args: &[String]) -> i32 {
         }
     }
 
-    run_external(core, args, |es| es > 1)
+    let mut norm_args = vec![];
+    for a in args {
+        let c_arg = string_binary::to_carg(&a);
+        if let Ok(s) = c_arg.into_string() {
+            norm_args.push(s);
+        }else{
+            norm_args.push(a.to_string());
+        }
+    }
+
+    run_external(core, norm_args.as_ref(), |es| es > 1)
     /*
     /* call the external test command */
     match Command::new(&args[0]).args(args[1..].to_vec()).output() {
