@@ -323,8 +323,8 @@ fn scanner_escaped_unicode(remaining: &str) -> usize {
     if ans == 1 {
         return 0;
     }
-    if ans > 8 {
-        return 8;
+    if ans > 10 {
+        return 10;
     }
     ans
 }
