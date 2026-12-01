@@ -20,6 +20,7 @@ enum PrintfToken {
     Other(String),
     Normal(String),
     EscapedOctet(String),
+    EscapedUnicode(String),
     EscapedChar(char),
 }
 
@@ -192,7 +193,8 @@ impl PrintfToken {
 
                 Ok(formatted)
             }
-            Self::EscapedOctet(s) => Ok(esc_to_octet(s)),
+            Self::EscapedOctet(s) => esc_to_octet(s),
+            Self::EscapedUnicode(s) => esc_to_unicode(s),
             Self::EscapedChar(c) => Ok(esc_to_str(*c)),
             Self::Normal(s) => Ok(s.clone()),
         }
@@ -223,15 +225,25 @@ fn esc_to_str(c: char) -> String {
     }
 }
 
-fn esc_to_octet(s: &str) -> String {
+fn esc_to_octet(s: &str) -> Result<String, ExecError> {
     let oct = (u32::from_str_radix(s, 8).unwrap() % 256) as u8;
 
-    if oct < 128 {
+    let ans = if oct < 128 {
         char::from(oct).to_string()
     } else {
         char::from_u32(0xE000 + oct as u32)
             .expect("printf internal error")
             .to_string()
+    };
+
+    Ok(ans)
+}
+
+fn esc_to_unicode(s: &str) -> Result<String, ExecError> {
+    let num = u32::from_str_radix(s, 16).unwrap();
+    match char::from_u32(num) {
+        Some(c) => Ok(c.to_string()),
+        None => Err(ExecError::Other("Invalid unicode number".to_string())),
     }
 }
 
@@ -289,6 +301,34 @@ fn scanner_escaped_octet(remaining: &str) -> usize {
     ans
 }
 
+fn scanner_escaped_unicode(remaining: &str) -> usize {
+    let mut ans = 0;
+    for (i, c) in remaining.chars().enumerate() {
+        match (i, c) {
+            (0, '\\') => {}
+            (0, _) => break,
+            (1, 'U') => {}
+            (1, _) => break,
+            (_, c) => {
+                if !('0'..'9').contains(&c) 
+                && !('a'..'f').contains(&c) 
+                && !('A'..'F').contains(&c) {
+                    break;
+                }
+            }
+        }
+        ans += 1;
+    }
+
+    if ans == 1 {
+        return 0;
+    }
+    if ans > 8 {
+        return 8;
+    }
+    ans
+}
+
 fn scanner_escaped_char(remaining: &str) -> usize {
     if !remaining.starts_with("\\") {
         return 0;
@@ -341,6 +381,15 @@ fn parse(pattern: &str) -> Vec<PrintfToken> {
             let tail = remaining.split_off(len);
             let s = remaining[1..].to_string();
             ans.push(PrintfToken::EscapedOctet(s));
+            remaining = tail;
+            continue;
+        }
+
+        let len = scanner_escaped_unicode(&remaining);
+        if len > 0 {
+            let tail = remaining.split_off(len);
+            let s = remaining[2..].to_string();
+            ans.push(PrintfToken::EscapedUnicode(s));
             remaining = tail;
             continue;
         }
