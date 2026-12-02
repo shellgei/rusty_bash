@@ -71,7 +71,7 @@ impl AnsiCToken {
             }
             AnsiCToken::Unicode8(s) => {
                 let num = u64::from_str_radix(s, 16).unwrap();
-                if num == 0 {
+                if num == 0 || num >= 0x80000000 {
                     return String::new();
                 }
 
