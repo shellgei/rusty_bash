@@ -5,6 +5,7 @@ use super::Subword;
 use crate::elements::ansi_c_str::{AnsiCString, AnsiCToken};
 use crate::error::parse::ParseError;
 use crate::{Feeder, ShellCore};
+use crate::utils::string_binary;
 
 #[derive(Debug, Clone, Default)]
 pub struct AnsiCQuoted {
@@ -32,6 +33,11 @@ impl Subword for AnsiCQuoted {
                 break;
             }
             ans += &t.render();
+        }
+
+        let cstr = string_binary::to_carg(&ans);
+        if let Ok(a) = cstr.into_string() {
+            return Some(a);
         }
 
         Some(ans)
@@ -80,6 +86,12 @@ impl AnsiCQuoted {
         }
 
         ans.text += &feeder.consume(1);
+
+        if let Ok(Some(mut nxt)) = Self::parse(feeder, core) { //TODO: avoid stack overflow
+            ans.text += &nxt.text;
+            ans.tokens.append(&mut nxt.tokens);
+        }
+
         Ok(Some(ans))
     }
 }

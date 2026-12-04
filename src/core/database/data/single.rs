@@ -49,26 +49,6 @@ impl Data for SingleData {
     fn set_as_single(&mut self, name: &str, value: &str) -> Result<(), ExecError> {
         self.readonly_check(name)?;
         self.nameref_check(name, value)?;
-
-        /*
-        if self.has_flag('n') {
-            if value.contains('[') {
-                let splits: Vec<&str> = value.split('[').collect();
-                if ! utils::is_var(&splits[0]) || ! splits[1].ends_with(']') {
-                        return Err(ExecError::InvalidNameRef(value.to_string()));
-                }
-
-                if name == splits[0] {
-                        return Err(ExecError::SelfRef(name.to_string()));
-                }
-            }else if value == "" {
-            }else if ! utils::is_var(value) {
-                return Err(ExecError::InvalidNameRef(value.to_string()));
-            }else if name == value {
-                return Err(ExecError::SelfRef(name.to_string()));
-            }
-        }*/
-
         self.body = value.to_string();
         case_change(&self.flags, &mut self.body);
         Ok(())
