@@ -6,6 +6,7 @@ use crate::elements::subword::escaped_char::EscapedChar;
 use crate::elements::subword::simple::SimpleSubword;
 use crate::error::parse::ParseError;
 use crate::{Feeder, ShellCore};
+use crate::utils::string_binary;
 
 #[derive(Clone, Debug)]
 pub enum AnsiCToken {
@@ -74,7 +75,7 @@ impl AnsiCToken {
                 if num == 0 || num >= 0x80000000 {
                     return String::new();
                 }else if num >= 0x4000000 {
-                    return old_unicode_to_string(num);
+                    return string_binary::old_unicode_to_string(num);
                 }
 
                 let mut ans = String::new();
@@ -132,6 +133,7 @@ impl AnsiCToken {
     }
 }
 
+/*
 fn old_unicode_to_string(num: u64) -> String {
     let mut ans = String::new();
     let mut start = false;
@@ -147,7 +149,7 @@ fn old_unicode_to_string(num: u64) -> String {
     }
 
     ans
-}
+}*/
 
 #[derive(Debug, Clone, Default)]
 pub struct AnsiCString {

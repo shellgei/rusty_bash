@@ -38,12 +38,12 @@ pub fn to_carg(arg: &str) -> CString {
     } else {
         //TODO: ここでUTF8に変換
 
-        bin = old_unicode_to_string(&mut bin);
+        bin = old_unicode_to_utf8bin(&mut bin);
         CString::new(bin).unwrap()
     }
 }
 
-fn old_unicode_to_string(u8s: &mut Vec<u8>) -> Vec<u8> {
+fn old_unicode_to_utf8bin(u8s: &mut Vec<u8>) -> Vec<u8> {
     let mut num = 0;
 
     while ! u8s.is_empty() && u8s[0] == 0 {
@@ -61,6 +61,23 @@ fn old_unicode_to_string(u8s: &mut Vec<u8>) -> Vec<u8> {
         ans.push( b as u8 );
     }
     ans[0] += 124;
+
+    ans
+}
+
+pub fn old_unicode_to_string(num: u64) -> String {
+    let mut ans = String::new();
+    let mut start = false;
+    for i in 0..8 {
+        let n = (( num >> (8*(7-i)) ) & 0xFF) as u32;
+        if n > 0 {
+            start = true;
+        }
+
+        if start {
+            ans.push_str(&char::from_u32(n + 0xF000).unwrap().to_string());
+        }
+    }
 
     ans
 }

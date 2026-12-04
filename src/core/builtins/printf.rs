@@ -257,6 +257,9 @@ fn esc_to_hex(s: &str) -> Result<String, ExecError> {
 
 fn esc_to_unicode(s: &str, is_utf: bool) -> Result<String, ExecError> {
     let num = u32::from_str_radix(s, 16).unwrap();
+    if num == 0 || num >= 0x80000000 {
+        return Ok(String::new());
+    }
 
     if !is_utf && num < 256 {
         return esc_to_hex(s);
@@ -353,11 +356,12 @@ fn scanner_escaped_hex(remaining: &str) -> usize {
 
 fn scanner_escaped_unicode(remaining: &str) -> usize {
     let mut ans = 0;
+    let mut max_len = 6;
     for (i, c) in remaining.chars().enumerate() {
         match (i, c) {
             (0, '\\') => {}
             (0, _) => break,
-            (1, 'U') => {}
+            (1, 'U') => {max_len = 10;}
             (1, 'u') => {}
             (1, _) => break,
             (_, c) => {
@@ -374,8 +378,8 @@ fn scanner_escaped_unicode(remaining: &str) -> usize {
     if ans == 1 {
         return 0;
     }
-    if ans > 10 {
-        return 10;
+    if ans > max_len {
+        return max_len;
     }
     ans
 }
