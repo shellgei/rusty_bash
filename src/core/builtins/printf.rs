@@ -358,6 +358,7 @@ fn scanner_escaped_unicode(remaining: &str) -> usize {
             (0, '\\') => {}
             (0, _) => break,
             (1, 'U') => {}
+            (1, 'u') => {}
             (1, _) => break,
             (_, c) => {
                 if ! c.is_ascii_digit()
