@@ -73,6 +73,8 @@ impl AnsiCToken {
                 let num = u64::from_str_radix(s, 16).unwrap();
                 if num == 0 || num >= 0x80000000 {
                     return String::new();
+                }else if num >= 0x4000000 {
+                    return old_unicode_to_string(num);
                 }
 
                 let mut ans = String::new();
@@ -128,6 +130,23 @@ impl AnsiCToken {
             },
         }
     }
+}
+
+fn old_unicode_to_string(num: u64) -> String {
+    let mut ans = String::new();
+    let mut start = false;
+    for i in 0..8 {
+        let n = (( num >> (8*(7-i)) ) & 0xFF) as u32;
+        if n > 0 {
+            start = true;
+        }
+
+        if start {
+            ans.push_str(&char::from_u32(n + 0xF000).unwrap().to_string());
+        }
+    }
+
+    ans
 }
 
 #[derive(Debug, Clone, Default)]
