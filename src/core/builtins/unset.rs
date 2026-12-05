@@ -4,10 +4,14 @@
 use crate::elements::expr::arithmetic::ArithmeticExpr;
 use crate::error::exec::ExecError;
 use crate::{Feeder, ShellCore};
+use std::env;
 
 fn unset_all(core: &mut ShellCore, name: &str) -> Result<i32, ExecError> {
     if !core.shopts.query("localvar_unset") {
         core.db.unset(name, None, false)?;
+        if let Ok(_) = env::var(name) {
+            unsafe{ env::remove_var(name); }
+        }
         return Ok(0);
     }
 
@@ -18,6 +22,11 @@ fn unset_all(core: &mut ShellCore, name: &str) -> Result<i32, ExecError> {
         scope -= 1;
         core.db.unset(name, Some(scope), true)?;
     }
+
+    if let Ok(_) = env::var(name) {
+        unsafe{ env::remove_var(name); }
+    }
+
     Ok(0)
 }
 

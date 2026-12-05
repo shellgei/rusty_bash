@@ -555,7 +555,12 @@ fn arg_check(core: &mut ShellCore, args: &[String]) -> i32 {
 
 fn utf_or_not(core: &mut ShellCore) -> bool {
     if let Ok(lang) = core.db.get_param("LC_ALL") {
+        //dbg!("{:?}", &lang);
         if lang != "" {
+            /*
+            if lang.contains("UTF") {
+                return true;
+            }*/
             return !lang.contains("ISO");
         }
     }
