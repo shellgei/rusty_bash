@@ -164,6 +164,8 @@ pub fn read_line_stdin_unbuffered(
         }
     }
 
+    let has_limit = *limit != usize::MAX;
+
     let mut line = vec![];
     let mut ch: [u8; 1] = Default::default();
     let mut stdin = StreamReader::stdin().unwrap();
@@ -183,7 +185,10 @@ pub fn read_line_stdin_unbuffered(
             }
             Ok(_) => {
                 line.push(ch[0]);
-                *limit -= 1 - increase_limit(ch[0]);
+                *limit -= 1;
+                if has_limit {
+                    *limit += increase_limit(ch[0]);
+                }
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -223,6 +228,8 @@ pub fn read_line_stdin_unbuffered_nonblock(
         d = c;
     }
 
+    let has_limit = *limit != usize::MAX;
+
     loop {
         let cur = clock::monotonic_time();
 
@@ -238,7 +245,10 @@ pub fn read_line_stdin_unbuffered_nonblock(
             Ok(0) => {}
             Ok(_) => {
                 line.push(ch[0]);
-                *limit -= 1 - increase_limit(ch[0]);
+                *limit -= 1;
+                if has_limit {
+                    *limit += increase_limit(ch[0]);
+                }
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -262,6 +272,7 @@ pub fn read_line_stdin_unbuffered_thread(
     let delim = delim.to_string();
 
     let mut limit_internal = *limit;
+    let has_limit = *limit != usize::MAX;
 
     thread::spawn(move || {
         let mut line = vec![];
@@ -283,7 +294,10 @@ pub fn read_line_stdin_unbuffered_thread(
                 }
                 Ok(_) => {
                     line.push(ch[0]);
-                    limit_internal -= 1 - increase_limit(ch[0]);
+                    limit_internal -= 1;
+                    if has_limit {
+                        limit_internal += increase_limit(ch[0]);
+                    }
                     if d == ch[0] || limit_internal == 0 {
                         break;
                     }
