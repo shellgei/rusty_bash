@@ -77,6 +77,7 @@ impl AnsiCQuoted {
         if !feeder.starts_with("$'") {
             return Ok(None);
         }
+
         let mut ans = Self::default();
         ans.text += &feeder.consume(2);
 

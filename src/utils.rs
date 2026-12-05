@@ -183,7 +183,7 @@ pub fn read_line_stdin_unbuffered(
             }
             Ok(_) => {
                 line.push(ch[0]);
-                *limit -= 1;
+                *limit -= 1 - increase_limit(ch[0]);
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -196,6 +196,15 @@ pub fn read_line_stdin_unbuffered(
         Ok(s) => Ok(s),
         Err(_) => Err(InputError::NotUtf8),
     }
+}
+
+fn increase_limit(c: u8) -> usize {
+    if c >> 1 == 0x7E { 5 }
+    else if c >> 2 == 0x3E { 4 }
+    else if c >> 3 == 0x1E { 3 }
+    else if c >> 4 == 0x0E { 2 }
+    else if c >> 5 == 0x06 { 1 }
+    else { 0 }
 }
 
 pub fn read_line_stdin_unbuffered_nonblock(
@@ -229,7 +238,7 @@ pub fn read_line_stdin_unbuffered_nonblock(
             Ok(0) => {}
             Ok(_) => {
                 line.push(ch[0]);
-                *limit -= 1;
+                *limit -= 1 - increase_limit(ch[0]);
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -274,7 +283,7 @@ pub fn read_line_stdin_unbuffered_thread(
                 }
                 Ok(_) => {
                     line.push(ch[0]);
-                    limit_internal -= 1;
+                    limit_internal -= 1 - increase_limit(ch[0]);
                     if d == ch[0] || limit_internal == 0 {
                         break;
                     }
@@ -294,7 +303,7 @@ pub fn read_line_stdin_unbuffered_thread(
 
     match rx.recv_timeout(Duration::from_secs_f32(timeout)) {
         Ok(line) => {
-            *limit -= line.len();
+            *limit -= 1;
             Ok(line)
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(InputError::Timeout),
