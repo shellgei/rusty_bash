@@ -129,7 +129,12 @@ impl PrintfToken {
                 Ok(a)
             }
             Self::B(fmt) => {
-                let mut a = replace_escape(&pop(args));
+                let mut parsed = String::new();
+                let mut tokens = parse(&pop(args), true);
+                for tok in tokens.iter_mut() {
+                    parsed += &tok.render_value(args, is_utf)?;
+                }
+                let mut a = replace_escape(&parsed);
                 Self::padding(&mut a, fmt.clone(), false);
                 Ok(a)
             }
@@ -418,7 +423,7 @@ fn scanner_format_num(remaining: &str) -> usize {
     ans
 }
 
-fn parse(pattern: &str) -> Vec<PrintfToken> {
+fn parse(pattern: &str, b: bool) -> Vec<PrintfToken> {
     let mut remaining = pattern.to_string();
     let mut ans = vec![];
 
@@ -490,23 +495,33 @@ fn parse(pattern: &str) -> Vec<PrintfToken> {
                 remaining = tail;
             }
 
-            let token = match remaining.chars().next() {
-                Some('b') => PrintfToken::B(num_part),
-                Some('d') => PrintfToken::DI(num_part),
-                Some('i') => PrintfToken::DI(num_part),
-                Some('f') => PrintfToken::F(num_part),
-                Some('o') => PrintfToken::O(num_part, has_hash),
-                Some('s') => PrintfToken::S(num_part),
-                Some('u') => PrintfToken::U(num_part),
-                Some('x') => PrintfToken::X(num_part, has_hash),
-                Some('X') => PrintfToken::LargeX(num_part, has_hash),
-                Some('q') => PrintfToken::Q,
-                Some(c) => PrintfToken::Other("%".to_owned() + &num_part + &c.to_string()),
-                None => PrintfToken::Normal("%".to_string()),
-            };
+            if b {
+                let token = match remaining.chars().next() {
+                    Some(c) => PrintfToken::Other("%".to_owned() + &num_part + &c.to_string()),
+                    None => PrintfToken::Normal("%".to_string()),
+                };
 
-            remaining.remove(0);
-            ans.push(token);
+                remaining.remove(0);
+                ans.push(token);
+            }else{
+                let token = match remaining.chars().next() {
+                    Some('b') => PrintfToken::B(num_part),
+                    Some('d') => PrintfToken::DI(num_part),
+                    Some('i') => PrintfToken::DI(num_part),
+                    Some('f') => PrintfToken::F(num_part),
+                    Some('o') => PrintfToken::O(num_part, has_hash),
+                    Some('s') => PrintfToken::S(num_part),
+                    Some('u') => PrintfToken::U(num_part),
+                    Some('x') => PrintfToken::X(num_part, has_hash),
+                    Some('X') => PrintfToken::LargeX(num_part, has_hash),
+                    Some('q') => PrintfToken::Q,
+                    Some(c) => PrintfToken::Other("%".to_owned() + &num_part + &c.to_string()),
+                    None => PrintfToken::Normal("%".to_string()),
+                };
+    
+                remaining.remove(0);
+                ans.push(token);
+            }
         }
     }
 
@@ -516,7 +531,7 @@ fn parse(pattern: &str) -> Vec<PrintfToken> {
 fn format(pattern: &str, args: &mut Vec<String>, is_utf: bool) -> Result<String, ExecError> {
     let mut ans = String::new();
 
-    let mut tokens = parse(pattern);
+    let mut tokens = parse(pattern, false);
     let mut fin = true;
 
     for tok in tokens.iter_mut() {
@@ -555,12 +570,7 @@ fn arg_check(core: &mut ShellCore, args: &[String]) -> i32 {
 
 fn utf_or_not(core: &mut ShellCore) -> bool {
     if let Ok(lang) = core.db.get_param("LC_ALL") {
-        //dbg!("{:?}", &lang);
         if lang != "" {
-            /*
-            if lang.contains("UTF") {
-                return true;
-            }*/
             return !lang.contains("ISO");
         }
     }
