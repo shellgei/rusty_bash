@@ -50,7 +50,7 @@ impl PrintfToken {
         }
     }
 
-    fn padding_float(s: &mut String, fmt: String, comma: char) {
+    fn padding_float(s: &mut String, fmt: String, period: char) {
         if fmt.is_empty() {
             return;
         }
@@ -79,7 +79,7 @@ impl PrintfToken {
         }
 
 
-        *s = format!("{}{}{}", int_part, comma, frac_part);
+        *s = format!("{}{}{}", int_part, period, frac_part);
     }
 
     fn padding(s: &mut String, fmt: String, is_int: bool) {
@@ -144,9 +144,9 @@ impl PrintfToken {
                     Ok(a)
                 }
             }
-            Self::F(fmt, comma) => {
+            Self::F(fmt, period) => {
                 let mut a = format!("{:.6}", Self::to_float(&pop(args))?);
-                Self::padding_float(&mut a, fmt.clone(), *comma);
+                Self::padding_float(&mut a, fmt.clone(), *period);
                 Ok(a)
             }
             Self::S(fmt) => {
@@ -156,7 +156,7 @@ impl PrintfToken {
             }
             Self::B(fmt) => {
                 let mut parsed = String::new();
-                let mut tokens = super::parse(&pop(args), true);
+                let mut tokens = super::parse(&pop(args), true, "");
                 for tok in tokens.iter_mut() {
                     parsed += &tok.render_value(args, is_utf)?;
                 }

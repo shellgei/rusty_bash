@@ -137,9 +137,13 @@ fn scanner_format_num(remaining: &str) -> usize {
     ans
 }
 
-pub fn parse(pattern: &str, b: bool) -> Vec<PrintfToken> {
+pub fn parse(pattern: &str, b: bool, lc_numeric: &str) -> Vec<PrintfToken> {
     let mut remaining = pattern.to_string();
     let mut ans = vec![];
+    let mut period = '.';
+    if lc_numeric.contains("de_DE") {
+        period = ',';
+    }
 
     while !remaining.is_empty() {
         let len = scanner_normal(&remaining);
@@ -222,7 +226,7 @@ pub fn parse(pattern: &str, b: bool) -> Vec<PrintfToken> {
                     Some('b') => PrintfToken::B(num_part),
                     Some('d') => PrintfToken::DI(num_part),
                     Some('i') => PrintfToken::DI(num_part),
-                    Some('f') => PrintfToken::F(num_part, ','),
+                    Some('f') => PrintfToken::F(num_part, period),
                     Some('o') => PrintfToken::O(num_part, has_hash),
                     Some('s') => PrintfToken::S(num_part),
                     Some('u') => PrintfToken::U(num_part),
@@ -242,11 +246,12 @@ pub fn parse(pattern: &str, b: bool) -> Vec<PrintfToken> {
     ans
 }
 
-fn format(pattern: &str, args: &mut Vec<String>, is_utf: bool) -> Result<String, ExecError> {
+fn format(pattern: &str, args: &mut Vec<String>, core: &mut ShellCore) -> Result<String, ExecError> {
     let mut ans = String::new();
 
-    let mut tokens = parse(pattern, false);
+    let mut tokens = parse(pattern, false, &get_lc_numeric(core));
     let mut fin = true;
+    let is_utf = get_lang(core).contains("UTF");
 
     for tok in tokens.iter_mut() {
         if tok.continue_() {
@@ -257,7 +262,7 @@ fn format(pattern: &str, args: &mut Vec<String>, is_utf: bool) -> Result<String,
 
     if !args.is_empty()
         && !fin
-        && let Ok(s) = format(pattern, args, is_utf)
+        && let Ok(s) = format(pattern, args, core)
     {
         ans += &s;
     }
@@ -282,6 +287,51 @@ fn arg_check(core: &mut ShellCore, args: &[String]) -> i32 {
     0
 }
 
+fn get_lc_numeric(core: &mut ShellCore) -> String {
+    if let Ok(lang) = core.db.get_param("LC_ALL") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LC_NUMERIC") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LANG") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    "en_US.UTF-8".to_string()
+}
+
+fn get_lang(core: &mut ShellCore) -> String {
+    if let Ok(lang) = core.db.get_param("LC_ALL") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LC_CTYPE") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    if let Ok(lang) = core.db.get_param("LANG") {
+        if lang != "" {
+            return lang;
+        }
+    }
+
+    "en_US.UTF-8".to_string()
+}
+
+/*
 fn utf_or_not(core: &mut ShellCore) -> bool {
     if let Ok(lang) = core.db.get_param("LC_ALL") {
         if lang != "" {
@@ -303,6 +353,7 @@ fn utf_or_not(core: &mut ShellCore) -> bool {
 
     true
 }
+*/
 
 fn printf_v(core: &mut ShellCore, args: &mut Vec<String>) -> i32 {
     if args[3] == "--" {
@@ -310,7 +361,7 @@ fn printf_v(core: &mut ShellCore, args: &mut Vec<String>) -> i32 {
     }
 
 
-    let s = match format(&args[3], &mut args[4..].to_vec(), utf_or_not(core)) {
+    let s = match format(&args[3], &mut args[4..].to_vec(), core) {
         Ok(ans) => ans,
         Err(e) => {
             let msg = String::from(&e);
@@ -349,7 +400,7 @@ pub fn printf(core: &mut ShellCore, args: &[String]) -> i32 {
         return printf_v(core, &mut args);
     }
 
-    let s = match format(&args[1], &mut args[2..].to_vec(), utf_or_not(core)) {
+    let s = match format(&args[1], &mut args[2..].to_vec(), core) {
         Ok(ans) => ans,
         Err(e) => {
             let msg = format!("printf: {e:?}");
