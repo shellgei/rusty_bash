@@ -16,6 +16,7 @@ pub enum GlobElem {
 #[derive(Debug)]
 pub enum MetaChar {
     Normal(char),
+    //BinChar(char),
     Range(char, char),
     CharClass(String),
     CollatingSymbol(String),
@@ -24,10 +25,37 @@ pub enum MetaChar {
 
 pub fn parse_and_compare(word: &str, pattern: &str, extglob: bool, nocasematch: bool) -> bool {
     let pat = parser::parse(pattern, extglob, nocasematch);
+    let mut word = word.to_string();
+
+    if to_binary_mode(&pat) {
+        let mut bin_word = String::new();
+        for ch in word.as_bytes() {
+            if *ch as u32 >= 0x80 {
+                bin_word.push(char::from_u32(0xE000 + (*ch as u32)).unwrap());
+            }
+            bin_word.push(*ch as char);
+        }
+
+        word = bin_word;
+    }
+
     match nocasematch {
         true  => compare(&word.to_lowercase(), &pat),
-        false => compare(word, &pat),
+        false => compare(&word, &pat),
     }
+}
+
+fn to_binary_mode(pat: &Vec<GlobElem>) -> bool {
+    for p in pat.iter() {
+        if let GlobElem::Normal(s) = p {
+            for ch in s.chars() {
+                if ch as u32 >= 0xE000 && ch as u32 <= 0xE0FF {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 pub fn compare(word: &str, pattern: &[GlobElem]) -> bool {

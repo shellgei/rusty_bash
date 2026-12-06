@@ -73,6 +73,7 @@ fn compare_head(cand: &str, c: &MetaChar) -> bool {
     let head = cand.chars().next().unwrap();
     match c {
         MetaChar::Normal(c) => head == *c,
+        //MetaChar::BinChar(c) => head == *c,
         MetaChar::Range(f, t) => range_check(*f, *t, head),
         MetaChar::CharClass(cls) => charclass_check(cls, head),
         MetaChar::CollatingSymbol(s) => col_symbol_check(s, head),
