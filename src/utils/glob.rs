@@ -28,15 +28,7 @@ pub fn parse_and_compare(word: &str, pattern: &str, extglob: bool, nocasematch: 
     let mut word = word.to_string();
 
     if to_binary_mode(&pat) {
-        let mut bin_word = String::new();
-        for ch in word.as_bytes() {
-            if *ch as u32 >= 0x80 {
-                bin_word.push(char::from_u32(0xE000 + (*ch as u32)).unwrap());
-            }
-            bin_word.push(*ch as char);
-        }
-
-        word = bin_word;
+        word = make_bin_mode_string(&word);
     }
 
     match nocasematch {
@@ -45,7 +37,19 @@ pub fn parse_and_compare(word: &str, pattern: &str, extglob: bool, nocasematch: 
     }
 }
 
-fn to_binary_mode(pat: &Vec<GlobElem>) -> bool {
+pub fn make_bin_mode_string(word: &str) -> String {
+    let mut bin_word = String::new();
+    for ch in word.as_bytes() {
+        if *ch as u32 >= 0x80 {
+            bin_word.push(char::from_u32(0xE000 + (*ch as u32)).unwrap());
+        }
+        bin_word.push(*ch as char);
+    }
+
+    bin_word
+}
+
+pub fn to_binary_mode(pat: &Vec<GlobElem>) -> bool {
     for p in pat.iter() {
         if let GlobElem::Normal(s) = p {
             for ch in s.chars() {
