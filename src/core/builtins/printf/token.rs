@@ -123,7 +123,7 @@ impl PrintfToken {
         }
     }
 
-    pub fn render_value(&mut self, args: &mut Vec<String>, is_utf: bool) -> Result<String, ExecError> {
+    pub fn render_value(&mut self, args: &mut Vec<String>, lang: &str) -> Result<String, ExecError> {
         match self {
             Self::DI(fmt) => {
                 let mut a = pop(args);
@@ -158,7 +158,7 @@ impl PrintfToken {
                 let mut parsed = String::new();
                 let mut tokens = super::parse(&pop(args), true, "");
                 for tok in tokens.iter_mut() {
-                    parsed += &tok.render_value(args, is_utf)?;
+                    parsed += &tok.render_value(args, lang)?;
                 }
                 let mut a = replace_escape(&parsed);
                 Self::padding(&mut a, fmt.clone(), false);
@@ -227,7 +227,7 @@ impl PrintfToken {
             }
             Self::EscapedOctet(s) => esc_to_octet(s),
             Self::EscapedHex(s) => esc_to_hex(s),
-            Self::EscapedUnicode(s) => esc_to_unicode(s, is_utf),
+            Self::EscapedUnicode(s) => esc_to_unicode(s, lang),
             Self::EscapedChar(c) => Ok(esc_to_str(*c)),
             Self::Normal(s) => Ok(s.clone()),
         }
@@ -286,13 +286,19 @@ fn esc_to_hex(s: &str) -> Result<String, ExecError> {
     Ok(ans)
 }
 
-fn esc_to_unicode(s: &str, is_utf: bool) -> Result<String, ExecError> {
+fn esc_to_unicode(s: &str, lang: &str) -> Result<String, ExecError> {
     let num = u32::from_str_radix(s, 16).unwrap();
     if num == 0 || num >= 0x80000000 {
         return Ok(String::new());
     }
 
-    if !is_utf && num < 256 {
+    if lang == "C" {
+        let num = u32::from_str_radix(s, 16)?;
+        let s = format!("\\u{:04X}", num);
+        return Ok(s);
+    }
+
+    if !lang.contains("UTF") && num < 256 {
         return esc_to_hex(s);
     }
 

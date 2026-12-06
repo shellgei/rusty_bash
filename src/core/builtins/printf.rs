@@ -251,13 +251,13 @@ fn format(pattern: &str, args: &mut Vec<String>, core: &mut ShellCore) -> Result
 
     let mut tokens = parse(pattern, false, &get_lc_numeric(core));
     let mut fin = true;
-    let is_utf = get_lang(core).contains("UTF");
+//    let is_utf = get_lang(core).contains("UTF");
 
     for tok in tokens.iter_mut() {
         if tok.continue_() {
             fin = false;
         }
-        ans += &tok.render_value(args, is_utf)?;
+        ans += &tok.render_value(args, &get_lang(core))?;
     }
 
     if !args.is_empty()
