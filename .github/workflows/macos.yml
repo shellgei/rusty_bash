@@ -17,6 +17,15 @@ jobs:
 
     steps:
     - uses: actions/checkout@v3
+
+    - name: Install latest bash
+      run: brew install bash
+
+    - name: Run script with latest bash
+      shell: /opt/homebrew/bin/bash {0}
+      run: |
+        echo "$BASH_VERSION"
+
     - name: Bash tests
       run: |
         dir=$PWD
