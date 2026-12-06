@@ -42,8 +42,9 @@ pub fn make_bin_mode_string(word: &str) -> String {
     for ch in word.as_bytes() {
         if *ch as u32 >= 0x80 {
             bin_word.push(char::from_u32(0xE000 + (*ch as u32)).unwrap());
+        }else{
+            bin_word.push(*ch as char);
         }
-        bin_word.push(*ch as char);
     }
 
     bin_word

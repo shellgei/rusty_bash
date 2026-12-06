@@ -67,6 +67,12 @@ impl Remove {
 
         if self.symbol.starts_with("#") {
             let pat = glob::parse(&pattern, extglob, nocasematch);
+            let bin_mode = glob::to_binary_mode(&pat); 
+
+            if bin_mode { //TODO: apply other replacement in brace expansion 
+                text = glob::make_bin_mode_string(&text);
+            }
+
             let len = match self.symbol.starts_with("##") {
                 true  => glob::longest_match_length(&text, &pat),
                 false => glob::shortest_match_length(&text, &pat),
