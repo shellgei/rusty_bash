@@ -52,18 +52,46 @@ impl PrintfToken {
         }
     }
 
-    //TODO: implement!
-    fn padding_float(_: &mut String, mut _fmt: String) {
-        if _fmt.is_empty() {}
+    fn padding_float(s: &mut String, fmt: String) {
+        if fmt.is_empty() {
+            return;
+        }
+
+        let mut widths = fmt.split('.').collect::<Vec<&str>>().to_vec();
+        let mut nums = s.split('.').collect::<Vec<&str>>();
+        while widths.len() < 2 {
+            widths.push("0");
+        }
+        while nums.len() < 2 {
+            nums.push("");
+        }
+
+        let mut int_part = nums[0].to_string();
+        let int_wid = widths[0].to_string();
+        Self::padding(&mut int_part, int_wid, true);
+
+        let mut frac_part = nums[1].to_string();
+        let frac_wid = widths[1].to_string().parse::<usize>().unwrap_or(0);
+
+        while frac_part.len() > frac_wid {
+            frac_part.pop();
+        }
+        while frac_part.len() < frac_wid {
+            frac_part.push('0');
+        }
+
+
+        *s = int_part + "." + &frac_part;
     }
 
-    fn padding(s: &mut String, mut fmt: String, is_int: bool) {
+    fn padding(s: &mut String, fmt: String, is_int: bool) {
         if fmt.is_empty() {
             return;
         }
 
         let mut right = false;
         let mut padding = ' ';
+        let mut fmt = fmt;
 
         if fmt.starts_with("-") {
             fmt.remove(0);
