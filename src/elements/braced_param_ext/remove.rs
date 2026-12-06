@@ -65,13 +65,19 @@ impl Remove {
         let extglob = core.shopts.query("extglob");
         let nocasematch = core.shopts.query("nocasematch");
 
+        /*
         if self.symbol.starts_with("##") {
             let pat = glob::parse(&pattern, extglob, nocasematch);
             let len = glob::longest_match_length(&text, &pat);
             text = text[len..].to_string();
-        } else if self.symbol.starts_with("#") {
+        } else*/ 
+
+        if self.symbol.starts_with("#") {
             let pat = glob::parse(&pattern, extglob, nocasematch);
-            let len = glob::shortest_match_length(&text, &pat);
+            let len = match self.symbol.starts_with("##") {
+                true  => glob::longest_match_length(&text, &pat),
+                false => glob::shortest_match_length(&text, &pat),
+            };
             text = text[len..].to_string();
         } else if self.symbol.starts_with("%") {
             self.percent(&mut text, &pattern, extglob, nocasematch);
