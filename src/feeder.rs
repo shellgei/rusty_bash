@@ -7,6 +7,7 @@ mod terminal;
 use crate::error::input::InputError;
 use crate::error::parse::ParseError;
 use crate::{ShellCore, utils};
+use crate::utils::string_binary;
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Lines};
 use std::sync::atomic::Ordering::Relaxed;
@@ -180,6 +181,7 @@ impl Feeder {
 
     pub fn add_line(&mut self, line: String, core: &mut ShellCore) {
         if core.db.flags.contains('v') {
+            let line = string_binary::format_error_msg(&line);
             eprint!("{}", &line);
         }
 

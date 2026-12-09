@@ -3,6 +3,7 @@
 
 use crate::error::arith::ArithError;
 use crate::error::exec::ExecError;
+use crate::utils::string_binary;
 
 #[derive(Debug, Clone)]
 pub enum PrintfToken {
@@ -210,6 +211,7 @@ impl PrintfToken {
                 if q.is_empty() {
                     q = "''".to_string();
                 }
+                let q = string_binary::format_error_msg(&q);
 
                 Ok(q)
             }

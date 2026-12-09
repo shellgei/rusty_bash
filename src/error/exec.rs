@@ -81,9 +81,6 @@ impl From<ExecError> for String {
     }
 }
 
-//    command_error_exit(command_name, core, "Arg list too long", 126)
-//    command_error_exit(command_name, core, "Permission denied", 126)
-
 impl From<&ExecError> for String {
     fn from(e: &ExecError) -> String {
         match e {

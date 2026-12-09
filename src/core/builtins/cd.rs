@@ -2,8 +2,8 @@
 //SPDX-FileCopyrightText: 2023 @caro@mi.shellgei.org
 //SPDX-License-Identifier: BSD-3-Clause
 
-use crate::utils::{arg, file};
-use crate::{ShellCore, error};
+use crate::utils::{arg, file, string_binary};
+use crate::ShellCore;
 use nix::unistd;
 
 pub fn cd(core: &mut ShellCore, args: &[String]) -> i32 {
@@ -15,8 +15,7 @@ pub fn cd(core: &mut ShellCore, args: &[String]) -> i32 {
     arg::consume_arg("--", &mut args);
 
     if args.len() > 2 {
-        eprintln!("sush: cd: too many arguments");
-        return 1;
+        return super::error_(1, "cd", "to many arguments", core);
     }
 
     // only "cd"
@@ -44,8 +43,9 @@ fn cd_oldpwd(core: &mut ShellCore) -> i32 {
             change_directory(core, &old)
         }
         Err(_) => {
-            error::print("cd: OLDPWD not set", core);
-            1
+            //error::print("cd: OLDPWD not set", core);
+            super::error_(1, "cd", "OLDPWD not set", core)
+            //1
         }
     }
 }
@@ -74,7 +74,8 @@ fn change_directory(core: &mut ShellCore, target: &str) -> i32 {
         }
         0
     } else {
-        eprintln!("sush: cd: {:?}: No such file or directory", &path);
-        1
+        let path = string_binary::format_error_msg(&target);
+        let msg = path + ": No such file or directory";
+        super::error_(1, "cd", &msg, core)
     }
 }

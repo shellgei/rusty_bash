@@ -107,6 +107,26 @@ pub fn to_stdout(arg: &str) {
     stdout().flush().unwrap()
 }
 
+pub fn format_error_msg(s: &str) -> String {
+    let mut ans = String::new();
+    let mut quote = false;
+
+    for ch in s.chars() {
+        if ch as u32 >= 0xE000 && ch as u32 <= 0xE0FF {
+            let bin = (ch as u32) - 0xE000;
+            ans += &format!("\\{:o}", bin);
+            quote = true;
+        }else{
+            ans.push(ch);
+        }
+    }
+
+    match quote {
+        true  => format!("$'{}'", ans),
+        false => ans,
+    }
+}
+
 pub fn to_cargs(args: &[String]) -> Vec<CString> {
     args.iter().map(|s| to_carg(s)).collect()
 }
