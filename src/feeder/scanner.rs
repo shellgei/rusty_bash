@@ -331,7 +331,7 @@ impl Feeder {
     }
 
     pub fn scanner_function_name2(&mut self, core: &mut ShellCore) -> usize {
-        let judge = |ch: char| { ! "'\" ".contains(ch) };
+        let judge = |ch: char| { ! "'\" \n\t".contains(ch) };
         self.scanner_chars(judge, core, 0)
     }
 
