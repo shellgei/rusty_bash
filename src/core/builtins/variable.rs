@@ -56,11 +56,24 @@ pub fn declare(core: &mut ShellCore, args: &[String], subs: &mut [Substitution])
 }
 
 pub fn export(core: &mut ShellCore, args: &[String], subs: &mut [Substitution]) -> i32 {
+            //dbg!("{:?}", &args);
     let mut args = args.to_owned();
+    let func = arg::consume_arg("-f", &mut args);
+
     for sub in subs.iter_mut() {
         let name = sub.left_hand.name.clone();
         if name.contains('=') || name.contains('/') {
             return super::error_(1, &args[0], &(name + ": cannot export"), core);
+        }
+
+        if func {
+            if let Some(f) = core.db.functions.get(&name) {
+                let name = "SUSH_FUNC_".to_owned() + &name + "%%";
+                unsafe{ env::set_var(&name, f.text.clone())};
+            }else{
+                return super::error_(1, &args[0], &(name + ": not a function"), core);
+            }
+            continue;
         }
 
         let scope = core.db.get_scope_pos(&name).unwrap_or(0);
