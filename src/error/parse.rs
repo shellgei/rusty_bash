@@ -7,6 +7,7 @@ use crate::ShellCore;
 #[derive(Debug, Clone)]
 pub enum ParseError {
     UnexpectedSymbol(String),
+    MaxHereDocCount,
     Input(InputError),
     WrongAlias(String),
     SyntaxError(String),
@@ -21,6 +22,7 @@ impl From<&ParseError> for String {
             ParseError::Input(e) => From::from(e),
             ParseError::WrongAlias(msg) => format!("Someting wrong alias: {msg}"),
             ParseError::SyntaxError(s) => format!("syntax error: {s}"),
+            ParseError::MaxHereDocCount => "maximum here-document count exceeded".to_string(),
         }
     }
 }
