@@ -330,6 +330,11 @@ impl Feeder {
         self.scanner_chars(judge, core, 0)
     }
 
+    pub fn scanner_function_name2(&mut self, core: &mut ShellCore) -> usize {
+        let judge = |ch: char| { ! "'\" ".contains(ch) };
+        self.scanner_chars(judge, core, 0)
+    }
+
     pub fn scanner_name_and_equal(&mut self, core: &mut ShellCore) -> usize {
         let name_len = self.scanner_name(core);
         if name_len == 0 {

@@ -169,7 +169,10 @@ impl FunctionDefinition {
             command::eat_blank_with_comment(feeder, core, &mut self.text);
         }
 
-        let len = feeder.scanner_function_name(core);
+        let len = match self.has_function_keyword {
+            true  => feeder.scanner_function_name2(core),
+            false => feeder.scanner_function_name(core),
+        };
         self.name = feeder.consume(len).to_string();
 
         if self.name.is_empty() && utils::reserved(&self.name) {
