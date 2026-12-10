@@ -58,15 +58,20 @@ pub fn declare(core: &mut ShellCore, args: &[String], subs: &mut [Substitution])
 pub fn export(core: &mut ShellCore, args: &[String], subs: &mut [Substitution]) -> i32 {
     let mut args = args.to_owned();
     for sub in subs.iter_mut() {
-        let scope = core.db.get_scope_pos(&sub.left_hand.name).unwrap_or(0);
+        let name = sub.left_hand.name.clone();
+        if name.contains('=') || name.contains('/') {
+            return super::error_(1, &args[0], &(name + ": cannot export"), core);
+        }
+
+        let scope = core.db.get_scope_pos(&name).unwrap_or(0);
         args.push("-x".to_string());
         if let Err(e) = set_value::exec(core, sub, &args, scope) {
             e.print(core);
             return 1;
         }
 
-        match core.db.get_param(&sub.left_hand.name) {
-            Ok(v) => unsafe { env::set_var(&sub.left_hand.name, v) },
+        match core.db.get_param(&name) {
+            Ok(v) => unsafe{ env::set_var(&name, v)},
             Err(e) => {
                 e.print(core);
                 return 1;
