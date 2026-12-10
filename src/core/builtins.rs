@@ -178,7 +178,10 @@ pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
             eprintln!("{}: eval: line {}: `{}'", com, &lineno, &script);
             return 2;
         }
-        Err(e) => e.print(core),
+        Err(e) => {
+            error(1, "eval", &From::from(e), core);
+            //e.print(core)
+        },
         _ => {}
     }
 

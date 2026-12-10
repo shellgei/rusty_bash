@@ -321,7 +321,7 @@ impl Feeder {
         }
 
         let judge = |ch: char| {
-            "_%".contains(ch)
+            "_%-".contains(ch)
                 || ch.is_ascii_digit()
                 || ch.is_ascii_lowercase()
                 || ch.is_ascii_uppercase()
