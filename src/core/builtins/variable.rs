@@ -56,7 +56,6 @@ pub fn declare(core: &mut ShellCore, args: &[String], subs: &mut [Substitution])
 }
 
 pub fn export(core: &mut ShellCore, args: &[String], subs: &mut [Substitution]) -> i32 {
-            //dbg!("{:?}", &args);
     let mut args = args.to_owned();
     let func = arg::consume_arg("-f", &mut args);
 

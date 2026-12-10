@@ -260,7 +260,7 @@ impl Substitution {
         }
 
         if !ans.eat_equal(feeder) {
-            if permit_no_equal {
+            if permit_no_equal && !feeder.starts_with("-") {
                 feeder.pop_backup();
                 return Ok(Some(ans));
             }
