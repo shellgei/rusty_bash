@@ -11,6 +11,7 @@ pub mod complete;
 mod compopt;
 mod echo;
 mod enable;
+mod eval;
 mod exec;
 mod getopts;
 mod hash;
@@ -31,8 +32,7 @@ pub mod variable;
 
 use crate::elements::expr::arithmetic::ArithmeticExpr;
 use crate::error::exec::ExecError;
-use crate::error::parse::ParseError;
-use crate::{Feeder, Script, ShellCore, exit};
+use crate::{Feeder, ShellCore, exit};
 use std::io::Write;
 use std::process::Command;
 use crate::utils::string_binary;
@@ -100,7 +100,7 @@ impl ShellCore {
         self.builtins.insert("debug".to_string(), debug);
         self.builtins.insert("echo".to_string(), echo::echo);
         self.builtins.insert("enable".to_string(), enable::enable);
-        self.builtins.insert("eval".to_string(), eval);
+        self.builtins.insert("eval".to_string(), eval::eval);
         self.builtins.insert("exec".to_string(), exec::exec);
         self.builtins.insert("exit".to_string(), exit);
         self.builtins.insert("false".to_string(), false_);
@@ -147,6 +147,7 @@ impl ShellCore {
     }
 }
 
+/*
 pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
     let mut args = args.to_owned();
     args.remove(0);
@@ -187,6 +188,7 @@ pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
 
     core.db.exit_status
 }
+*/
 
 pub fn exit(core: &mut ShellCore, args: &[String]) -> i32 {
     if core.db.flags.contains('i') {
@@ -282,23 +284,4 @@ pub fn test(core: &mut ShellCore, args: &[String]) -> i32 {
     }
 
     run_external(core, norm_args.as_ref(), |es| es > 1)
-    /*
-    /* call the external test command */
-    match Command::new(&args[0]).args(args[1..].to_vec()).output() {
-        Ok(com) => {
-            let exit_status = com.status.code().unwrap_or(127);
-            if exit_status > 1 {
-                let msg = String::from_utf8(com.stderr).unwrap_or("".to_string());
-                let shellname = core.db.get_param("0").unwrap();
-                if core.db.flags.contains('i') {
-                    eprintln!("{}: {}", &shellname, msg);
-                } else {
-                    let lineno = core.db.get_param("LINENO").unwrap_or("".to_string());
-                    eprintln!("{}: line {}: {}", &shellname, &lineno, msg);
-                }
-            }
-            exit_status
-        },
-        _ => 127
-    }*/
 }
