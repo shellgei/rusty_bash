@@ -43,7 +43,7 @@ ueda@uedaP1g6:main🌵~/GIT/rusty_bash🍣
 
 ## Comparison with Bash 5.2
 
-This graph shows the test result with the script in `./sush_test/bash_genuine_test` of [this test repository](https://github.com/ryuichiueda/bash_for_sush_test). Currently, the binary built from alpha repo has passed 27 of 84 test scripts.
+This graph shows the test result with the script in `./sush_test/bash_genuine_test` of [this test repository](https://github.com/ryuichiueda/bash_for_sush_test). Currently, the binary built from alpha repo has passed 35 of 83 test scripts.
 
 ![](https://github.com/ryuichiueda/bash_for_sush_test/blob/master/sush_test/graph.png)
 
@@ -51,6 +51,8 @@ This graph shows the test result with the script in `./sush_test/bash_genuine_te
 
 The following behavior of Bash will not be imitated by `sush`. So we alter the right output file (e.g `globstar.right`) for comparision. 
 
+* The line number of eval error
+    * Bash sometimes answer a larger line number than that of the `eval` command exists. This is likely because Bash reads ahead a few lines of the script.
 * the output order of associative array
 * output duplication of globstar
     * Bash outputs the same path repeatedly in some situations of globstar. It may be for compatibility of ksh. 
