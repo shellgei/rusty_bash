@@ -1,27 +1,44 @@
 //SPDX-FileCopyrightText: 2025 Ryuichi Ueda ryuichiueda@gmail.com
 //SPDX-License-Identifier: BSD-3-Clause
 
+use std::env;
 use super::SimpleCommand;
 use super::SubsArgType;
+use crate::elements::Pipe;
+use crate::elements::command::{Command, FunctionDefinition};
 use crate::elements::substitution::Substitution;
 use crate::error::exec::ExecError;
 use crate::{Feeder, ShellCore};
 
 pub fn run(com: &mut SimpleCommand, core: &mut ShellCore) -> Result<bool, ExecError> {
-    let ans = run_function(&mut com.args, core)
+    let ans = run_function(&mut com.args, core)?
         || run_substitution_builtin(com, core)?
         || run_builtin(com, core)?;
     Ok(ans)
 }
 
-fn run_function(args: &mut [String], core: &mut ShellCore) -> bool {
+fn run_function(args: &mut [String], core: &mut ShellCore) -> Result<bool, ExecError> {
     match core.db.functions.get_mut(&args[0]) {
         Some(f) => {
             f.clone().run_as_command(args, core);
-            true
+            return Ok(true);
         }
-        None => false,
+        None => {
+            let export_name = "SUSH_FUNC_".to_owned() + &args[0] + "%%";
+            if let Ok(f_text) = env::var(export_name) {
+                if let Some(mut f) = FunctionDefinition::parse(&mut Feeder::new(&f_text), core)? {
+                    if ! f.exec(core, &mut Pipe::new("dummy".to_string())).is_ok() {
+                        return Err(ExecError::Other("invalid function".to_string()));
+                    }else{
+                        f.run_as_command(args, core);
+                        return Ok(true);
+                    }
+                }
+            }
+        }
     }
+
+    Ok(false)
 }
 
 pub fn run_builtin(com: &mut SimpleCommand, core: &mut ShellCore) -> Result<bool, ExecError> {

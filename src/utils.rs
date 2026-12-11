@@ -164,6 +164,8 @@ pub fn read_line_stdin_unbuffered(
         }
     }
 
+    let has_limit = *limit != usize::MAX;
+
     let mut line = vec![];
     let mut ch: [u8; 1] = Default::default();
     let mut stdin = StreamReader::stdin().unwrap();
@@ -184,6 +186,9 @@ pub fn read_line_stdin_unbuffered(
             Ok(_) => {
                 line.push(ch[0]);
                 *limit -= 1;
+                if has_limit {
+                    *limit += increase_limit(ch[0]);
+                }
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -196,6 +201,15 @@ pub fn read_line_stdin_unbuffered(
         Ok(s) => Ok(s),
         Err(_) => Err(InputError::NotUtf8),
     }
+}
+
+fn increase_limit(c: u8) -> usize {
+    if c >> 1 == 0x7E { 5 }
+    else if c >> 2 == 0x3E { 4 }
+    else if c >> 3 == 0x1E { 3 }
+    else if c >> 4 == 0x0E { 2 }
+    else if c >> 5 == 0x06 { 1 }
+    else { 0 }
 }
 
 pub fn read_line_stdin_unbuffered_nonblock(
@@ -214,6 +228,8 @@ pub fn read_line_stdin_unbuffered_nonblock(
         d = c;
     }
 
+    let has_limit = *limit != usize::MAX;
+
     loop {
         let cur = clock::monotonic_time();
 
@@ -230,6 +246,9 @@ pub fn read_line_stdin_unbuffered_nonblock(
             Ok(_) => {
                 line.push(ch[0]);
                 *limit -= 1;
+                if has_limit {
+                    *limit += increase_limit(ch[0]);
+                }
                 if d == ch[0] || *limit == 0 {
                     break;
                 }
@@ -253,6 +272,7 @@ pub fn read_line_stdin_unbuffered_thread(
     let delim = delim.to_string();
 
     let mut limit_internal = *limit;
+    let has_limit = *limit != usize::MAX;
 
     thread::spawn(move || {
         let mut line = vec![];
@@ -275,6 +295,9 @@ pub fn read_line_stdin_unbuffered_thread(
                 Ok(_) => {
                     line.push(ch[0]);
                     limit_internal -= 1;
+                    if has_limit {
+                        limit_internal += increase_limit(ch[0]);
+                    }
                     if d == ch[0] || limit_internal == 0 {
                         break;
                     }
@@ -294,7 +317,7 @@ pub fn read_line_stdin_unbuffered_thread(
 
     match rx.recv_timeout(Duration::from_secs_f32(timeout)) {
         Ok(line) => {
-            *limit -= line.len();
+            *limit -= 1;
             Ok(line)
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(InputError::Timeout),

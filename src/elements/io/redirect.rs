@@ -118,8 +118,9 @@ impl Redirect {
                 Ok(())
             }
             _ => {
-                let msg = format!("{}: {}", &self.right.text, Error::last_os_error().kind());
-                Err(ExecError::Other(msg))
+                //let msg = format!("{}: {}", &self.right.text, Error::last_os_error().kind());
+                //Err(ExecError::Other(msg))
+                Err(ExecError::NoFile(self.right.text.clone()))
             }
         }
     }

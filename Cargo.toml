@@ -1,6 +1,6 @@
 [package]
 name = "sush"
-version = "1.3.5"
+version = "1.3.6"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -28,6 +28,7 @@ rustix = { version = "1.1.5", features = ["time"] }
 fluent-bundle = "0.16"
 unic-langid = "0.9"
 once_cell = "1"
+sys-locale = "0.3"
 #locale_config = "0.3"
 
 # Compile-time feature

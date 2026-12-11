@@ -5,6 +5,7 @@ use super::Subword;
 use crate::elements::ansi_c_str::{AnsiCString, AnsiCToken};
 use crate::error::parse::ParseError;
 use crate::{Feeder, ShellCore};
+use crate::utils::string_binary;
 
 #[derive(Debug, Clone, Default)]
 pub struct AnsiCQuoted {
@@ -22,7 +23,24 @@ impl Subword for AnsiCQuoted {
     }
 
     fn make_unquoted_string(&mut self) -> Option<String> {
-        Some(self.make_glob_string())
+        if self.in_heredoc {
+            return Some(self.text.clone());
+        }
+
+        let mut ans = String::new();
+        for t in &mut self.tokens {
+            if let AnsiCToken::EmptyHex = t {
+                break;
+            }
+            ans += &t.render();
+        }
+
+        let cstr = string_binary::to_carg(&ans);
+        if let Ok(a) = cstr.into_string() {
+            return Some(a);
+        }
+
+        Some(ans)
     }
 
     fn make_glob_string(&mut self) -> String {
@@ -35,7 +53,11 @@ impl Subword for AnsiCQuoted {
             if let AnsiCToken::EmptyHex = t {
                 break;
             }
-            ans += &t.render();
+            let mut st = t.render();
+            if st == "*" || st == "?" {
+                st.insert(0, '\\');
+            }
+            ans += &st;
         }
 
         ans
@@ -55,6 +77,7 @@ impl AnsiCQuoted {
         if !feeder.starts_with("$'") {
             return Ok(None);
         }
+
         let mut ans = Self::default();
         ans.text += &feeder.consume(2);
 
@@ -64,6 +87,12 @@ impl AnsiCQuoted {
         }
 
         ans.text += &feeder.consume(1);
+
+        if let Ok(Some(mut nxt)) = Self::parse(feeder, core) { //TODO: avoid stack overflow
+            ans.text += &nxt.text;
+            ans.tokens.append(&mut nxt.tokens);
+        }
+
         Ok(Some(ans))
     }
 }

@@ -11,6 +11,7 @@ pub mod complete;
 mod compopt;
 mod echo;
 mod enable;
+mod eval;
 mod exec;
 mod getopts;
 mod hash;
@@ -31,10 +32,10 @@ pub mod variable;
 
 use crate::elements::expr::arithmetic::ArithmeticExpr;
 use crate::error::exec::ExecError;
-use crate::error::parse::ParseError;
-use crate::{Feeder, Script, ShellCore, exit};
+use crate::{Feeder, ShellCore, exit};
 use std::io::Write;
 use std::process::Command;
+use crate::utils::string_binary;
 
 pub fn error_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> i32 {
     let shellname = core.db.get_param("0").unwrap();
@@ -47,8 +48,23 @@ pub fn error_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> 
     exit_status
 }
 
+pub fn error_command_first_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> i32 {
+    let shellname = core.db.get_param("0").unwrap();
+    if core.db.flags.contains('i') {
+        eprintln!("{}: {}: {}", &shellname, name, msg);
+    } else {
+        let lineno = core.db.get_param("LINENO").unwrap_or("".to_string());
+        eprintln!("{}: {}: line {}: {}", &shellname, name, &lineno, msg);
+    }
+    exit_status
+}
+
 pub fn error(exit_status: i32, name: &str, err: &ExecError, core: &mut ShellCore) -> i32 {
     error_(exit_status, name, &String::from(err), core)
+}
+
+pub fn error_command_first(exit_status: i32, name: &str, err: &ExecError, core: &mut ShellCore) -> i32 {
+    error_command_first_(exit_status, name, &String::from(err), core)
 }
 
 pub fn run_external(core: &mut ShellCore, args: &[String], err_msg_cond: fn(i32) -> bool) -> i32 {
@@ -99,7 +115,7 @@ impl ShellCore {
         self.builtins.insert("debug".to_string(), debug);
         self.builtins.insert("echo".to_string(), echo::echo);
         self.builtins.insert("enable".to_string(), enable::enable);
-        self.builtins.insert("eval".to_string(), eval);
+        self.builtins.insert("eval".to_string(), eval::eval);
         self.builtins.insert("exec".to_string(), exec::exec);
         self.builtins.insert("exit".to_string(), exit);
         self.builtins.insert("false".to_string(), false_);
@@ -144,44 +160,6 @@ impl ShellCore {
         self.subst_builtins
             .insert("local".to_string(), variable::local);
     }
-}
-
-pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
-    let mut args = args.to_owned();
-    args.remove(0);
-    if !args.is_empty() && args[0] == "--" {
-        args.remove(0);
-    }
-
-    let script = args.join(" ");
-    let mut feeder = Feeder::new(&script);
-    let lineno = match core.db.get_param("LINENO") {
-        Ok(s) => s.parse::<usize>().unwrap_or_default(),
-        _ => 0,
-    };
-    feeder.lineno += lineno - 1;
-
-    match Script::parse(&mut feeder, core, false) {
-        Ok(Some(mut s)) => {
-            core.eval_level += 1;
-            let _ = s.exec(core);
-            core.eval_level -= 1;
-        }
-        Err(ParseError::UnexpectedSymbol(t)) => {
-            let lineno = core.db.get_param("LINENO").unwrap_or("0".to_string());
-            let com = &core.db.position_parameters[0][0];
-            eprintln!(
-                "{}: eval: line {}: syntax error near unexpected token `{}'",
-                com, &lineno, &t
-            );
-            eprintln!("{}: eval: line {}: `{}'", com, &lineno, &script);
-            return 2;
-        }
-        Err(e) => e.print(core),
-        _ => {}
-    }
-
-    core.db.exit_status
 }
 
 pub fn exit(core: &mut ShellCore, args: &[String]) -> i32 {
@@ -267,24 +245,15 @@ pub fn test(core: &mut ShellCore, args: &[String]) -> i32 {
         }
     }
 
-    run_external(core, args, |es| es > 1)
-    /*
-    /* call the external test command */
-    match Command::new(&args[0]).args(args[1..].to_vec()).output() {
-        Ok(com) => {
-            let exit_status = com.status.code().unwrap_or(127);
-            if exit_status > 1 {
-                let msg = String::from_utf8(com.stderr).unwrap_or("".to_string());
-                let shellname = core.db.get_param("0").unwrap();
-                if core.db.flags.contains('i') {
-                    eprintln!("{}: {}", &shellname, msg);
-                } else {
-                    let lineno = core.db.get_param("LINENO").unwrap_or("".to_string());
-                    eprintln!("{}: line {}: {}", &shellname, &lineno, msg);
-                }
-            }
-            exit_status
-        },
-        _ => 127
-    }*/
+    let mut norm_args = vec![];
+    for a in args {
+        let c_arg = string_binary::to_carg(&a);
+        if let Ok(s) = c_arg.into_string() {
+            norm_args.push(s);
+        }else{
+            norm_args.push(a.to_string());
+        }
+    }
+
+    run_external(core, norm_args.as_ref(), |es| es > 1)
 }

@@ -303,17 +303,27 @@ impl ConditionalExpr {
         stack: &mut Vec<CondElem>,
         core: &mut ShellCore,
     ) -> Result<(), ExecError> {
-        let right = match pop_operand(stack, core, true) {
+        let mut right = match pop_operand(stack, core, true) {
             Ok(CondElem::Operand(name)) => name,
             Ok(_) => return Err(ExecError::Other("Invalid operand".to_string())),
             Err(e) => return Err(e),
         };
 
-        let left = match pop_operand(stack, core, false) {
+        let mut left = match pop_operand(stack, core, false) {
             Ok(CondElem::Operand(name)) => name,
             Ok(_) => return Err(ExecError::Other("Invalid operand".to_string())),
             Err(e) => return Err(e),
         };
+
+        let c_right = utils::string_binary::to_carg(&right);
+        let c_left = utils::string_binary::to_carg(&left);
+
+        if let Ok(s) = c_right.into_string() {
+            right = s;
+        }
+        if let Ok(s) = c_left.into_string() {
+            left = s;
+        }
 
         let extglob = core.shopts.query("extglob");
         let nocasematch = core.shopts.query("nocasematch");

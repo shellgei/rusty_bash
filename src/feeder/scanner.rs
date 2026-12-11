@@ -321,12 +321,17 @@ impl Feeder {
         }
 
         let judge = |ch: char| {
-            "_%".contains(ch)
+            "_%-".contains(ch)
                 || ch.is_ascii_digit()
                 || ch.is_ascii_lowercase()
                 || ch.is_ascii_uppercase()
                 || ch.len_utf8() > 1
         };
+        self.scanner_chars(judge, core, 0)
+    }
+
+    pub fn scanner_function_name2(&mut self, core: &mut ShellCore) -> usize {
+        let judge = |ch: char| { ! "'\" \n\t".contains(ch) };
         self.scanner_chars(judge, core, 0)
     }
 

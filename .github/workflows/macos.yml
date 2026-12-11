@@ -17,11 +17,20 @@ jobs:
 
     steps:
     - uses: actions/checkout@v3
+
+    - name: Install latest bash
+      run: brew install bash
+
+    - name: Run script with latest bash
+      shell: /opt/homebrew/bin/bash {0}
+      run: |
+        echo "$BASH_VERSION"
+
     - name: Bash tests
       run: |
         dir=$PWD
-        git clone https://github.com/shellgei/rusty_bash_test -b v1.3.5 --depth 1
+        git clone https://github.com/shellgei/rusty_bash_test -b v1.3.6 --depth 1
         #git clone https://github.com/shellgei/rusty_bash_test --depth 1
         cd rusty_bash_test
-        ./test.bash $dir
+        bash -xv ./test.bash $dir
         #./test_fixed.bash build $dir

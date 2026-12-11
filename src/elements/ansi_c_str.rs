@@ -6,6 +6,7 @@ use crate::elements::subword::escaped_char::EscapedChar;
 use crate::elements::subword::simple::SimpleSubword;
 use crate::error::parse::ParseError;
 use crate::{Feeder, ShellCore};
+use crate::utils::string_binary;
 
 #[derive(Clone, Debug)]
 pub enum AnsiCToken {
@@ -60,6 +61,10 @@ impl AnsiCToken {
             }
             AnsiCToken::Unicode4(s) => {
                 let num = u32::from_str_radix(s, 16).unwrap();
+                if num == 0 {
+                    return String::new();
+                }
+
                 match char::from_u32(num) {
                     Some(c) => c.to_string(),
                     _ => "U+".to_owned() + s,
@@ -67,6 +72,12 @@ impl AnsiCToken {
             }
             AnsiCToken::Unicode8(s) => {
                 let num = u64::from_str_radix(s, 16).unwrap();
+                if num == 0 || num >= 0x80000000 {
+                    return String::new();
+                }else if num >= 0x4000000 {
+                    return string_binary::old_unicode_to_string(num);
+                }
+
                 let mut ans = String::new();
                 for i in (0..4).rev() {
                     let n = (((num >> (i * 8)) & 0xFF) + 0xE000 + ((i + 1) << 8)) as u32;
@@ -121,6 +132,24 @@ impl AnsiCToken {
         }
     }
 }
+
+/*
+fn old_unicode_to_string(num: u64) -> String {
+    let mut ans = String::new();
+    let mut start = false;
+    for i in 0..8 {
+        let n = (( num >> (8*(7-i)) ) & 0xFF) as u32;
+        if n > 0 {
+            start = true;
+        }
+
+        if start {
+            ans.push_str(&char::from_u32(n + 0xF000).unwrap().to_string());
+        }
+    }
+
+    ans
+}*/
 
 #[derive(Debug, Clone, Default)]
 pub struct AnsiCString {

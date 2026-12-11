@@ -13,7 +13,7 @@ use super::{Command, Pipe, Redirect};
 use crate::elements::substitution::Substitution;
 use crate::elements::word::Word;
 use crate::error::exec::ExecError;
-use crate::utils::exit;
+use crate::utils::{exit, string_binary};
 use nix::unistd::Pid;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -66,11 +66,9 @@ impl Command for SimpleCommand {
             self.set_arg(w, core)?;
         }
 
-        //if ! (self.args.len() > 2 && self.args[0] == "trap" && self.args[2] == "DEBUG" ) {
-            if ! trap::debug(core) {
-                return Ok(None);
-            }
-        //}
+        if ! trap::debug(core) {
+            return Ok(None);
+        }
 
         if !self.args.is_empty() && self.args[0].starts_with("%") {
             self.redirects.clear();
@@ -254,7 +252,7 @@ impl SimpleCommand {
 
         let ps4 = core.get_ps4();
         for s in &self.substitutions {
-            eprintln!("\r{} {}\r", &ps4, &s.text);
+            eprintln!("\r{} {}\r", &ps4, &string_binary::format_error_msg(&s.text));
         }
 
         if self.args.is_empty() {
@@ -263,6 +261,7 @@ impl SimpleCommand {
 
         eprint!("{}", &ps4);
         for a in &self.args {
+            let a = string_binary::format_error_msg(&a);
             match a.contains(" ") {
                 false => eprint!(" {}", &a),
                 true => eprint!(" '{}'", &a),
@@ -270,9 +269,10 @@ impl SimpleCommand {
         }
 
         for a in &self.substitutions_as_args {
-            match a.get_text().contains(" ") {
-                false => eprint!(" {}", &a.get_text()),
-                true => eprint!(" '{}'", &a.get_text()),
+            let a = string_binary::format_error_msg(&a.get_text());
+            match a.contains(" ") {
+                false => eprint!(" {}", &a),
+                true => eprint!(" '{}'", &a),
             }
         }
 

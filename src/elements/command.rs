@@ -238,11 +238,21 @@ pub fn eat_redirects(
     ans_text: &mut String,
 ) -> Result<bool, ParseError> {
     let mut exist = false;
+    let mut heredoc_counter = 0;
     loop {
         eat_blank_with_comment(feeder, core, ans_text);
         if !eat_redirect(feeder, core, ans_redirects, ans_text) {
             break;
         } else {
+            if ans_redirects[ans_redirects.len()-1].text.starts_with("<<") {
+                if ! ans_redirects[ans_redirects.len()-1].text.starts_with("<<<") {
+                    heredoc_counter += 1;
+
+                    if heredoc_counter > 16 {
+                        return Err(ParseError::MaxHereDocCount);
+                    }
+                }
+            }
             exist = true;
         }
     }

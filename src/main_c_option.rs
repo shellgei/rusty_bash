@@ -6,7 +6,7 @@ use crate::feed_script;
 use crate::feeder::Feeder;
 use crate::parse_and_exec;
 use crate::signal;
-use crate::utils::exit;
+use crate::utils::{exit, string_binary};
 use builtins::option;
 use std::process;
 
@@ -37,7 +37,8 @@ pub fn run_and_exit(args: &[String], c_parts: &[String], core: &mut ShellCore) {
 
     core.db.flags += "c";
     if core.db.flags.contains('v') {
-        eprintln!("{}", &c_parts[0]);
+        let arg = string_binary::format_error_msg(&c_parts[0]);
+        eprintln!("{}", &arg);
     }
 
     let mut feeder = Feeder::new_c_mode(c_parts[0].clone());

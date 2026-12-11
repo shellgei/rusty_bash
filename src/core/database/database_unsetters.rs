@@ -4,7 +4,7 @@
 use crate::core::DataBase;
 use crate::core::database::Uninit;
 use crate::error::exec::ExecError;
-//use std::env;
+use std::env;
 
 impl DataBase {
     pub fn unset_flag(&mut self, name: &str, flag: char, scope: usize) {
@@ -109,6 +109,7 @@ impl DataBase {
 
     pub fn unset_function(&mut self, name: &str) {
         self.functions.remove(name);
+        unsafe { env::remove_var("SUSH_FUNC_".to_owned() + &name + "%%"); }
     }
 
     pub fn unset(

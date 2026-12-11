@@ -6,6 +6,7 @@ use crate::ShellCore;
 use crate::core::trap;
 use nix::sys::signal;
 use std::process;
+use crate::utils::string_binary;
 
 pub fn normal(core: &mut ShellCore) -> ! {
     trap::exit(core);
@@ -23,19 +24,38 @@ pub fn normal(core: &mut ShellCore) -> ! {
     process::exit(core.db.exit_status % 256)
 }
 
+/*
+fn to_ansi_c(s: &str) -> String {
+    let mut ans = String::new();
+
+    for ch in s.chars() {
+        if ch as u32 >= 0xE000 && ch as u32 <= 0xE0FF {
+            let bin = (ch as u32) - 0xE000;
+            ans += &format!("\\{:o}", bin);
+        }else{
+            ans.push(ch);
+        }
+    }
+    format!("$'{}'", ans)
+}
+*/
+
 /* error at exec */
 pub fn arg_list_too_long(command_name: &str, core: &mut ShellCore) -> ! {
-    ExecError::ArgListTooLong(command_name.to_string()).print(core);
+    let ansi_c = string_binary::format_error_msg(command_name);
+    ExecError::ArgListTooLong(ansi_c).print(core);
     process::exit(126)
 }
 
 pub fn permission_denied(command_name: &str, core: &mut ShellCore) -> ! {
-    ExecError::PermissionDenied(command_name.to_string()).print(core);
+    let ansi_c = string_binary::format_error_msg(command_name);
+    ExecError::PermissionDenied(ansi_c).print(core);
     process::exit(126)
 }
 
 pub fn not_found(command_name: &str, core: &mut ShellCore) -> ! {
-    ExecError::CommandNotFound(command_name.to_string()).print(core);
+    let ansi_c = string_binary::format_error_msg(command_name);
+    ExecError::CommandNotFound(ansi_c).print(core);
     process::exit(127)
 }
 

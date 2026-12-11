@@ -20,7 +20,6 @@ fn eat_escaped_char(pattern: &mut String, ans: &mut Vec<GlobElem>) -> bool {
         ans.push(GlobElem::Normal(pattern.remove(0).to_string()));
         return true;
     }
-    //ans.push( GlobElem::Normal(pattern.remove(0).to_string()) );
     pattern.remove(0);
 
     let len = pattern.chars().next().unwrap().len_utf8();

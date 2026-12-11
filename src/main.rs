@@ -19,6 +19,7 @@ use std::{env, process};
 use crate::core::builtins::source;
 use crate::core::{ShellCore, builtins};
 use crate::elements::script::Script;
+use crate::error::parse::ParseError;
 use crate::feeder::Feeder;
 use crate::i18n::FLUENT_BUNDLE;
 use builtins::option;
@@ -266,6 +267,11 @@ fn parse_and_exec(feeder: &mut Feeder, core: &mut ShellCore, set_hist: bool) {
             e.print(core);
             feeder.consume(feeder.len());
             feeder.nest = vec![("".to_string(), vec![])];
+
+            if let ParseError::MaxHereDocCount = e {
+                core.db.exit_status = 2;
+                exit::normal(core); 
+            }
         }
         _ => {
             feeder.consume(feeder.len());
