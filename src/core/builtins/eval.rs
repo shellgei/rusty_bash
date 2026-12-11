@@ -3,7 +3,6 @@
 //SPDX-License-Identifier: BSD-3-Clause
 
 use crate::{Feeder, Script, ShellCore};
-//use crate::error::input::InputError;
 use crate::error::parse::ParseError;
 
 pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
@@ -28,21 +27,11 @@ pub fn eval(core: &mut ShellCore, args: &[String]) -> i32 {
             core.eval_level -= 1;
         }
         Err(ParseError::UnexpectedSymbol(t)) => {
-            return super::error_command_first(2, "eval", &From::from(ParseError::UnexpectedSymbol(t)), core);
-            /*
-            let lineno = core.db.get_param("LINENO").unwrap_or("0".to_string());
-            let com = &core.db.position_parameters[0][0];
-            eprintln!(
-                "{}: eval: line {}: syntax error near unexpected token `{}'",
-                com, &lineno, &t
-            );
-            eprintln!("{}: eval: line {}: `{}'", com, &lineno, &script);
-            return 2;
-            */
+            super::error_command_first(2, "eval", &From::from(ParseError::UnexpectedSymbol(t)), core);
+            return super::error_command_first_(2, "eval", &("`".to_owned() + &script + "'"), core);
         }
         Err(e) => {
             return super::error_command_first(core.db.exit_status, "eval", &From::from(e), core);
-            //e.print(core)
         },
         _ => {}
     }
