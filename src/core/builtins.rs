@@ -48,8 +48,23 @@ pub fn error_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> 
     exit_status
 }
 
+pub fn error_command_first_(exit_status: i32, name: &str, msg: &str, core: &mut ShellCore) -> i32 {
+    let shellname = core.db.get_param("0").unwrap();
+    if core.db.flags.contains('i') {
+        eprintln!("{}: {}: {}", &shellname, name, msg);
+    } else {
+        let lineno = core.db.get_param("LINENO").unwrap_or("".to_string());
+        eprintln!("{}: {}: line {}: {}", &shellname, name, &lineno, msg);
+    }
+    exit_status
+}
+
 pub fn error(exit_status: i32, name: &str, err: &ExecError, core: &mut ShellCore) -> i32 {
     error_(exit_status, name, &String::from(err), core)
+}
+
+pub fn error_command_first(exit_status: i32, name: &str, err: &ExecError, core: &mut ShellCore) -> i32 {
+    error_command_first_(exit_status, name, &String::from(err), core)
 }
 
 pub fn run_external(core: &mut ShellCore, args: &[String], err_msg_cond: fn(i32) -> bool) -> i32 {
